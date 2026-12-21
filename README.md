@@ -15,6 +15,8 @@ PBO curve offset for Ryzen 5000 desktop via `ryzen_smu` driver — for boards wi
 | Ryzen 7000 desktop (7600X, 7700X, 7900X) | Raphael | ✗ not supported |
 | Ryzen 9000 desktop (9600X, 9700X, 9900X) | Granite Ridge | ✗ not supported |
 
+The CPU is detected from `/proc/cpuinfo`. Only Vermeer (family `0x19`, model `0x21`) runs without confirmation; any other CPU is refused unless `--force` is passed.
+
 ## Requirements
 
 - Linux with `ryzen_smu` kernel module: https://github.com/amkillam/ryzen_smu
@@ -27,18 +29,24 @@ PBO curve offset for Ryzen 5000 desktop via `ryzen_smu` driver — for boards wi
 sudo ./install.sh
 ```
 
-Installs to `/opt/ryzen-undervolt`, creates `/usr/local/bin/ryzen-undervolt`, and enables a systemd service that applies your saved config on boot and resume from sleep.
+Installs to `/opt/ryzen-undervolt`, creates `/usr/local/bin/ryzen-undervolt`, and enables a systemd service that applies your saved config on boot and after resume from sleep/hibernate.
+
+Uninstall:
+
+```bash
+sudo ./install.sh --uninstall
+```
 
 ## Usage
 
 ```bash
-# Set offset and save
+# Set, apply and save an offset (cores are auto-detected: physical cores, not threads)
 sudo ryzen-undervolt set -30
 
-# Set with custom core count
-sudo ryzen-undervolt set -30 -c 8
+# Override the detected core count
+sudo ryzen-undervolt set -30 -c 6
 
-# Apply saved config manually
+# Apply saved config manually (used by the systemd service)
 sudo ryzen-undervolt apply
 
 # Read current offsets from SMU
@@ -47,9 +55,13 @@ sudo ryzen-undervolt list
 # Show saved config
 sudo ryzen-undervolt show
 
-# Reset all offsets to 0
+# Reset all offsets to 0 and remove the saved config
 sudo ryzen-undervolt reset
 ```
+
+`reset` also deletes the saved config so the systemd service does not re-apply the undervolt on the next boot.
+
+If the CPU is not a confirmed Vermeer part, or the offset is below `-100 mV`, the command requires `--force` (interactive prompts are not used when stdin is not a terminal). `--force` on `set` skips both checks.
 
 ## Recommended offsets
 
@@ -59,14 +71,21 @@ Start conservative and test stability with a stress tool (e.g. `stress-ng`).
 |---|---|---|
 | Ryzen 5000 desktop | -20 mV | -50 mV |
 
-Use `--force` to skip the warning for values below -100 mV.
+Some CPUs clamp the readback value in hardware (a 5800X3D may report `-30 mV` even when asked for `-50 mV`). The CLI shows the requested and read-back value per core and exits with status 1 if any core does not match.
 
 ## Config file
 
-Saved to `~/.config/ryzen-undervolt.conf`:
+Saved to `~/.config/ryzen-undervolt.conf`. When run through `sudo`, `~` is root's home, i.e. `/root/.config/ryzen-undervolt.conf`.
+
 ```
 offset=-30
 cores=8
+```
+
+## Tests
+
+```bash
+python3 -m unittest discover -v
 ```
 
 ## Credits
@@ -74,10 +93,3 @@ cores=8
 Based on [svenlange2/Ryzen-5800x3d-linux-undervolting](https://github.com/svenlange2/Ryzen-5800x3d-linux-undervolting).
 
 Driver: [amkillam/ryzen_smu](https://github.com/amkillam/ryzen_smu) (active fork of the now-unmaintained [leogx9r/ryzen_smu](https://github.com/leogx9r/ryzen_smu))
-
-## Uninstall
-
-```bash
-sudo systemctl disable --now ryzen-undervolt.service
-sudo rm -rf /opt/ryzen-undervolt /usr/local/bin/ryzen-undervolt /etc/systemd/system/ryzen-undervolt.service
-```
