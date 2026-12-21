@@ -88,6 +88,12 @@ cores=8
 python3 -m unittest discover -v
 ```
 
+## Support
+
+If this tool is useful to you, you can support development on Ko-fi:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/cowjuice69)
+
 ## Credits
 
 Based on [svenlange2/Ryzen-5800x3d-linux-undervolting](https://github.com/svenlange2/Ryzen-5800x3d-linux-undervolting).
