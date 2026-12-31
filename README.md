@@ -177,3 +177,7 @@ If this tool is useful to you, you can support development on Ko-fi:
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/cowjuice69)
 
 </div>
+
+## Credits
+
+Created and maintained by [CowJuice69](https://github.com/CowJuice69). Bug fixes and code review with help from [Claude](https://claude.com) (Anthropic).
