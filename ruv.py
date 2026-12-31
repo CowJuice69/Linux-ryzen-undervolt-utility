@@ -20,7 +20,8 @@ OP_SET_CORE_OFFSET = 0x35
 OP_RESET_ALL_OFFSETS = 0x36
 OP_GET_CORE_OFFSET = 0x48
 
-OFFSET_MIN = -200
+# Curve Optimizer range of Zen 3 (same limit as the Windows tool).
+OFFSET_MIN = -30
 OFFSET_MAX = 0
 
 # The SMU core mask supports core ids 0..15.
@@ -46,6 +47,8 @@ STATUS_NAMES = {
     0xFE: "UNKNOWN COMMAND",
     0xFF: "FAILED",
 }
+
+STATUS_BUSY = 0xFC
 
 
 class SmuError(RuntimeError):
@@ -127,6 +130,32 @@ def _core_mask(core_id):
     return ((core_id & 8) << 5 | core_id & 7) << 20
 
 
+def discover_core_ids(cores):
+    """Return the SMU slot id of each physical core.
+
+    CPUs with disabled cores (5600X, 5900X) leave gaps in the slot numbering,
+    so probe with the read command and keep the slots the SMU accepts. Falls
+    back to sequential ids when probing does not find every core.
+    """
+    if not 1 <= cores <= MAX_CORES:
+        raise ValueError(f"Core count must be between 1 and {MAX_CORES}, got {cores}")
+
+    found = []
+    for core_id in range(MAX_CORES):
+        try:
+            get_core_offset(core_id)
+        except SmuError as exc:
+            if exc.status == STATUS_BUSY:
+                break
+            continue
+        except (OSError, SmuTimeoutError):
+            break
+        found.append(core_id)
+        if len(found) == cores:
+            return found
+    return list(range(cores))
+
+
 def _to_signed_32(value):
     value &= 0xFFFFFFFF
     return value - 0x100000000 if value >= 0x80000000 else value
@@ -147,12 +176,14 @@ def reset_all_offsets():
     _smu_command(OP_RESET_ALL_OFFSETS, 0)
 
 
-def apply_offset(offset, cores):
+def apply_offset(offset, cores, total_cores=None):
+    """Apply offset to the first `cores` of the CPU's `total_cores` physical cores."""
     if not 1 <= cores <= MAX_CORES:
         raise ValueError(f"Core count must be between 1 and {MAX_CORES}, got {cores}")
 
+    core_ids = discover_core_ids(max(cores, total_cores or cores))[:cores]
     results = []
-    for core in range(cores):
+    for core, core_id in enumerate(core_ids):
         entry = {
             "core": core,
             "requested": offset,
@@ -161,8 +192,8 @@ def apply_offset(offset, cores):
             "error": None,
         }
         try:
-            set_core_offset(core, offset)
-            readback = get_core_offset(core)
+            set_core_offset(core_id, offset)
+            readback = get_core_offset(core_id)
             entry["actual"] = readback
             entry["ok"] = readback == offset
         except Exception as exc:  # reported per core; keep applying the rest

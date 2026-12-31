@@ -50,6 +50,7 @@ WRAPPER
 chmod 0755 "$BIN_PATH"
 
 # Systemd service: apply saved config on boot and after resume from sleep/hibernate.
+# No RemainAfterExit: a unit that stays "active" is not started again on resume.
 cat > "$SERVICE_PATH" << UNIT
 [Unit]
 Description=Ryzen PBO curve offset
@@ -59,13 +60,14 @@ After=multi-user.target suspend.target hibernate.target hybrid-sleep.target susp
 Type=oneshot
 ExecStartPre=-/sbin/modprobe ryzen_smu
 ExecStart=$PYTHON $INSTALL_DIR/cli.py apply
-RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 UNIT
 
 systemctl daemon-reload
+# Units installed by older versions stay "active" until stopped (this does not change offsets).
+systemctl stop ryzen-undervolt.service 2>/dev/null || true
 systemctl enable ryzen-undervolt.service
 
 echo ""

@@ -14,6 +14,7 @@ from ruv import (
     MAX_CORES,
     OFFSET_MIN,
     apply_offset,
+    discover_core_ids,
     driver_loaded,
     get_core_offset,
     is_root,
@@ -21,7 +22,7 @@ from ruv import (
 )
 
 VERSION = "1.1.0"
-AGGRESSIVE_THRESHOLD = -100
+AGGRESSIVE_THRESHOLD = -25
 
 _COLOR = sys.stdout.isatty() and "NO_COLOR" not in os.environ
 R = "\033[91m" if _COLOR else ""
@@ -85,7 +86,7 @@ def cmd_set(args):
         _fail(f"cores must be between 1 and {max_cores} (detected {info.cores} physical cores)")
 
     if args.offset < AGGRESSIVE_THRESHOLD:
-        _warn(f"{args.offset} mV is aggressive, typical range is -10 to -50 mV")
+        _warn(f"{args.offset} mV is aggressive, typical range is -10 to {AGGRESSIVE_THRESHOLD} mV")
         if not args.force:
             if not sys.stdin.isatty():
                 _fail("refusing to continue without --force in non-interactive mode")
@@ -97,8 +98,10 @@ def cmd_set(args):
                 sys.exit(0)
 
     print(f"{B}Applying {args.offset} mV to {cores} cores...{E}")
-    results = apply_offset(args.offset, cores)
+    results = apply_offset(args.offset, cores, max_cores)
     _print_results(results)
+    if not any(r["ok"] for r in results):
+        _fail("no core accepted the offset; config was not saved")
     try:
         save(args.offset, cores, CONFIG_FILE)
     except (ConfigError, OSError) as exc:
@@ -109,7 +112,7 @@ def cmd_set(args):
 
 
 def cmd_apply(args):
-    _check(args.force)
+    info = _check(args.force)
     if not CONFIG_FILE.exists():
         _fail(f"no saved config at {CONFIG_FILE} - run 'ryzen-undervolt set -30' first")
     try:
@@ -117,7 +120,7 @@ def cmd_apply(args):
     except ConfigError as exc:
         _fail(str(exc))
     print(f"{B}Applying saved config: {offset} mV to {cores} cores...{E}")
-    results = apply_offset(offset, cores)
+    results = apply_offset(offset, cores, min(info.cores, MAX_CORES))
     _print_results(results)
     if not all(r["ok"] for r in results):
         sys.exit(1)
@@ -128,9 +131,9 @@ def cmd_list(args):
     cores = min(info.cores, MAX_CORES)
     print(f"{W}Core  Offset{E}")
     print("─" * 16)
-    for c in range(cores):
+    for c, core_id in enumerate(discover_core_ids(cores)):
         try:
-            val = get_core_offset(c)
+            val = get_core_offset(core_id)
             color = G if val < 0 else Y if val > 0 else ""
             print(f"  #{c:<4} {color}{val} mV{E}")
         except Exception as exc:

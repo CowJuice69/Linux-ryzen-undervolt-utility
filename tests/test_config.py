@@ -23,6 +23,7 @@ class ConfigTests(unittest.TestCase):
     def test_invalid_content_raises(self):
         for text in (
             "offset=5\ncores=8\n",
+            "offset=-31\ncores=8\n",
             "offset=-30\ncores=0\n",
             "offset=abc\ncores=8\n",
             "garbage\n",
@@ -33,8 +34,8 @@ class ConfigTests(unittest.TestCase):
                 cfg.load(self.path)
 
     def test_comments_are_ignored(self):
-        self.path.write_text("# comment\noffset=-40\ncores=6\n")
-        self.assertEqual(cfg.load(self.path), (-40, 6))
+        self.path.write_text("# comment\noffset=-25\ncores=6\n")
+        self.assertEqual(cfg.load(self.path), (-25, 6))
 
     def test_save_rejects_invalid_values(self):
         with self.assertRaises(cfg.ConfigError):

@@ -81,6 +81,7 @@ class OffsetTests(unittest.TestCase):
 
     def test_apply_offset_reports_per_core_results(self):
         with mock.patch.object(ruv, "set_core_offset", side_effect=[None, RuntimeError("boom"), None]), \
+             mock.patch.object(ruv, "discover_core_ids", return_value=[0, 1, 2]), \
              mock.patch.object(ruv, "get_core_offset", side_effect=[-30, -25]), \
              mock.patch.object(ruv.time, "sleep"):
             results = ruv.apply_offset(-30, 3)
@@ -90,11 +91,50 @@ class OffsetTests(unittest.TestCase):
         self.assertEqual(results[2]["actual"], -25)
         self.assertIsNone(results[2]["error"])
 
+    def test_apply_offset_uses_real_slots(self):
+        with mock.patch.object(ruv, "discover_core_ids", return_value=[0, 2, 9]) as discover, \
+             mock.patch.object(ruv, "set_core_offset") as set_offset, \
+             mock.patch.object(ruv, "get_core_offset", return_value=-20), \
+             mock.patch.object(ruv.time, "sleep"):
+            results = ruv.apply_offset(-20, 2, 3)
+        discover.assert_called_once_with(3)
+        self.assertEqual([c.args for c in set_offset.call_args_list], [(0, -20), (2, -20)])
+        self.assertEqual([r["core"] for r in results], [0, 1])
+
     def test_apply_offset_rejects_invalid_core_count(self):
         with self.assertRaises(ValueError):
             ruv.apply_offset(-30, 0)
         with self.assertRaises(ValueError):
             ruv.apply_offset(-30, 17)
+
+
+
+class DiscoverCoreIdsTests(unittest.TestCase):
+    def _discover(self, cores, present, status=0xFF):
+        def read(core_id):
+            if core_id not in present:
+                raise ruv.SmuError(ruv.OP_GET_CORE_OFFSET, status)
+            return 0
+
+        with mock.patch.object(ruv, "get_core_offset", side_effect=read):
+            return ruv.discover_core_ids(cores)
+
+    def test_full_die_is_sequential(self):
+        self.assertEqual(self._discover(8, set(range(8))), list(range(8)))
+
+    def test_disabled_slots_are_skipped(self):
+        slots = [0, 1, 3, 4, 6, 7, 8, 9, 10, 12, 13, 15]
+        self.assertEqual(self._discover(12, set(slots)), slots)
+
+    def test_falls_back_when_cores_are_missing(self):
+        self.assertEqual(self._discover(6, {0, 1}), list(range(6)))
+
+    def test_busy_smu_is_not_treated_as_a_disabled_core(self):
+        self.assertEqual(self._discover(6, {1, 2, 3, 4, 5, 6}, ruv.STATUS_BUSY), list(range(6)))
+
+    def test_invalid_count_is_rejected(self):
+        with self.assertRaises(ValueError):
+            ruv.discover_core_ids(17)
 
 
 if __name__ == "__main__":

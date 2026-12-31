@@ -25,8 +25,8 @@ Ideal for boards like **B450 and X470** where the BIOS has no Curve Optimizer �
 - **Set and forget** — `sudo ryzen-undervolt set -20` applies, saves and the systemd service re-applies it automatically after boot and resume.
 - **Auto-detects your CPU** — reads `/proc/cpuinfo` for the codename and physical core count; cores default to your real physical cores, not threads.
 - **Reads back from the SMU** — shows requested vs. read-back values per core and exits non-zero if the CPU clamped the offset.
-- **Safe by default** — refuses untested CPUs unless `--force` is passed, requires `--force` for offsets below `-100 mV`, and validates config atomically with `0600` permissions.
-- **Tiny and auditable** — pure Python 3.8+, no third-party packages, 37 unit tests.
+- **Safe by default** — refuses untested CPUs unless `--force` is passed, asks for confirmation (or `--force`) for offsets below `-25 mV`, and validates config atomically with `0600` permissions.
+- **Tiny and auditable** — pure Python 3.8+, no third-party packages, 44 unit tests.
 
 > [!WARNING]
 > Undervolting can cause crashes or corrupted data on an unstable CPU. Start conservative (see [Recommended offsets](#recommended-offsets)), test with a stress tool, and reset with `sudo ryzen-undervolt reset` if needed. Use at your own risk.
@@ -55,7 +55,7 @@ Ideal for boards like **B450 and X470** where the BIOS has no Curve Optimizer �
    sudo ryzen-undervolt set -20   # apply, save, and let the service restore it automatically
    ```
 
-4. **Verify and test stability.** Run `sudo ryzen-undervolt list` again and check the readback; stress-test with a tool such as `stress-ng`. If unstable, reboot (offsets reset to 0) and try a smaller offset or reset:
+4. **Verify and test stability.** Run `sudo ryzen-undervolt list` again and check the readback; stress-test with a tool such as `stress-ng`. If unstable, run `sudo ryzen-undervolt reset`: a reboot clears the offsets, but the service applies the saved one again. If the system crashes before you can log in, boot with `systemd.mask=ryzen-undervolt.service` on the kernel command line, then run the reset:
    ```bash
    sudo ryzen-undervolt reset     # sets all offsets to 0 and removes the saved config
    ```
@@ -92,7 +92,7 @@ sudo ryzen-undervolt reset
 
 `reset` also deletes the saved config, so the systemd service will not re-apply the undervolt on the next boot.
 
-If the CPU is not a confirmed Vermeer part, or the offset is below `-100 mV`, the command requires `--force` (interactive prompts are not used when stdin is not a terminal). `--force` on `set` skips both checks.
+If the CPU is not a confirmed Vermeer part, the command requires `--force`. Offsets below `-25 mV` ask for confirmation, or need `--force` when stdin is not a terminal. The minimum is `-30 mV`, the Zen 3 limit. `--force` on `set` skips both checks.
 
 <a id="recommended-offsets"></a>
 
@@ -102,9 +102,9 @@ Start conservative and test stability with a stress tool (for example `stress-ng
 
 | CPU | Safe start | Typical max |
 |---|---|---|
-| Ryzen 5000 desktop | -20 mV | -50 mV |
+| Ryzen 5000 desktop | -20 mV | -30 mV |
 
-Some CPUs clamp the readback value in hardware (a 5800X3D may report `-30 mV` even when asked for `-50 mV`). The CLI shows the requested and read-back value per core and exits with status 1 if any core does not match.
+Configs saved by older versions with an offset below `-30 mV` are rejected; run `set` again. Some CPUs clamp the readback value in hardware. The CLI shows the requested and read-back value per core and exits with status 1 if any core does not match.
 
 ## 🧩 Compatibility
 
@@ -145,7 +145,7 @@ cores=8
 python3 -m unittest discover -v
 ```
 
-Runs 37 unit tests (no hardware or root required).
+Runs 44 unit tests (no hardware or root required).
 
 ## ❓ FAQ and troubleshooting
 
