@@ -157,6 +157,8 @@ Runs 44 unit tests (no hardware or root required).
 
 **Will the undervolt come back after a reboot or sleep?** Yes — the installer enables a systemd service that runs `apply` on boot and after resume from sleep/hibernate, as long as a saved config exists. Run `set` once after installing to create it.
 
+**How do I upgrade from 1.1.0?** Update the repository (`git pull`) and run `sudo ./install.sh` again. The installer replaces the files in `/opt/ryzen-undervolt` and rewrites the systemd service; 1.1.0 installed a service that stayed active after boot and therefore was not re-run on resume. Your saved config is kept. If you saved an offset below `-30 mV`, run `set` again with a supported value.
+
 **How do I undo everything?** `sudo ryzen-undervolt reset` sets offsets to 0 and removes the saved config; `sudo ./install.sh --uninstall` removes the tool, command and systemd service.
 
 **Can I use UXTU or another tool at the same time?** Avoid running multiple SMU tuning tools together; they can conflict.

@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Project
 
-**ryzen-undervolt** sets PBO Curve Optimizer offsets on AMD Ryzen 5000 desktop CPUs (Vermeer) on Linux through the [`ryzen_smu`](https://github.com/amkillam/ryzen_smu) kernel driver, and re-applies the saved offset at boot/resume through a systemd service. Repository: `https://github.com/CowJuice69/Linux-ryzen-undervolt-utility` (owner `CowJuice69`, default branch `main`). License: MIT. Version: `1.1.0` (`VERSION` in `cli.py`).
+**ryzen-undervolt** sets PBO Curve Optimizer offsets on AMD Ryzen 5000 desktop CPUs (Vermeer) on Linux through the [`ryzen_smu`](https://github.com/amkillam/ryzen_smu) kernel driver, and re-applies the saved offset at boot/resume through a systemd service. Repository: `https://github.com/CowJuice69/Linux-ryzen-undervolt-utility` (owner `CowJuice69`, default branch `main`). License: MIT. Version: `1.2.0` (`VERSION` in `cli.py`).
 
 - **Pure Python 3.8+, standard library only.** No third-party packages, no build step, no packaging metadata. Keep it that way.
 - Companion Windows tool: `https://github.com/CowJuice69/ryzen-undervolt-windows` (same config file format and SMU commands, different driver path).

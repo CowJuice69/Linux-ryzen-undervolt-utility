@@ -21,7 +21,7 @@ from ruv import (
     reset_all_offsets,
 )
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 AGGRESSIVE_THRESHOLD = -25
 
 _COLOR = sys.stdout.isatty() and "NO_COLOR" not in os.environ
