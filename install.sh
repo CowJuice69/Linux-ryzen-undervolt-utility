@@ -38,7 +38,7 @@ fi
 
 echo "Installing to $INSTALL_DIR..."
 install -d -m 0755 "$INSTALL_DIR"
-install -m 0644 "$SCRIPT_DIR/ruv.py" "$SCRIPT_DIR/config.py" "$SCRIPT_DIR/cpu.py" "$INSTALL_DIR/"
+install -m 0644 "$SCRIPT_DIR/ruv.py" "$SCRIPT_DIR/config.py" "$SCRIPT_DIR/cpu.py" "$SCRIPT_DIR/update.py" "$INSTALL_DIR/"
 install -m 0755 "$SCRIPT_DIR/cli.py" "$INSTALL_DIR/cli.py"
 
 # Wrapper instead of a symlink: guarantees /opt/ryzen-undervolt is on sys.path
@@ -77,4 +77,5 @@ echo "  sudo ryzen-undervolt apply         # apply saved"
 echo "  sudo ryzen-undervolt list          # read from SMU"
 echo "  sudo ryzen-undervolt reset         # reset to 0 and forget saved config"
 echo "  sudo ryzen-undervolt show          # show saved config"
+echo "  ryzen-undervolt check-update       # check GitHub for a newer version (no sudo)"
 echo "  sudo ./install.sh --uninstall      # remove the utility"

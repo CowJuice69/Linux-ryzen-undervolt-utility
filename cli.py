@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 ryzen-undervolt - CLI
-Commands: set, apply, list, reset, show
+Commands: set, apply, list, reset, show, check-update
 """
 
 import argparse
 import os
 import sys
 
+import update
 from config import CONFIG_FILE, ConfigError, load, remove, save
 from cpu import detect_cpu
 from ruv import (
@@ -165,6 +166,21 @@ def cmd_show(args):
     print(f"  cores  = {cores}")
 
 
+def cmd_check_update(args):
+    """Explicit, optional update notice. Never needs root or the SMU driver."""
+    del args
+    try:
+        latest = update.check_for_update(VERSION)
+    except update.UpdateCheckError as exc:
+        _fail(f"could not check for updates: {exc}")
+    if latest is None:
+        print(f"ryzen-undervolt {VERSION} is up to date (no newer release found).")
+        return
+    print(f"New version available: {latest.label}")
+    print(f"Release page: {latest.url}")
+    print("Nothing was downloaded or installed; update by hand when convenient.")
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="ryzen-undervolt",
@@ -193,6 +209,9 @@ def main():
 
     p = sub.add_parser("show", help="Show saved config")
     p.set_defaults(func=cmd_show)
+
+    p = sub.add_parser("check-update", help="Check GitHub Releases for a newer version (no root required)")
+    p.set_defaults(func=cmd_check_update)
 
     args = parser.parse_args()
     if not getattr(args, "func", None):

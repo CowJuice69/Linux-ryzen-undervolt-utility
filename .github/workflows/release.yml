@@ -29,7 +29,7 @@ jobs:
           fi
           echo "Tag ${TAG} matches VERSION ${version}; release notes found."
       - name: Byte-compile
-        run: python3 -m py_compile cli.py config.py cpu.py ruv.py
+        run: python3 -m py_compile cli.py config.py cpu.py ruv.py update.py
       - name: Run unit tests
         run: python3 -m unittest discover -v
       - name: Stage source archive and checksums
